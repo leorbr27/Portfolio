@@ -21,7 +21,7 @@
 <p>Histórico e comparação de listas de seguidores para identificar novas contas e possíveis unfollows.</p>
 <div class="profileline"><span>@leorbr27</span><span class="pill">Perfil público</span><span class="pill" id="status">Aguardando primeira lista</span></div>
 </section>
-<div class="notice"><strong>Coleta automática ainda não conectada.</strong> Esta primeira versão compara listas que você importar nesta página. O Instagram pode limitar a leitura automatizada da lista pública; por isso, não exibimos dados inventados nem simulamos uma coleta diária.</div>
+<div class="notice"><strong>Importação segura, sem login do Instagram.</strong> Exporte suas informações pelo próprio Instagram e importe os arquivos de seguidores aqui. A página compara usernames e guarda o histórico neste navegador. A API oficial da Meta disponibiliza contagens e métricas, mas não a lista completa de usernames dos seguidores. <a href="https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/" target="_blank" rel="noopener">Documentação da Meta</a>.</div>
 <section class="stats" aria-label="Resumo">
 <div class="stat"><small>Seguidores na última lista</small><strong id="total">—</strong></div>
 <div class="stat"><small>Novos desde a lista anterior</small><strong id="newCount" class="positive">—</strong></div>
@@ -30,9 +30,9 @@
 <section class="section">
 <h2>Registrar uma lista</h2>
 <div class="panel">
-<p class="hint">Cole os usernames abaixo, um por linha. Também aceitamos links de perfil do Instagram. A comparação acontece neste navegador e o histórico fica salvo neste dispositivo.</p>
+<p class="hint">Cole usernames (um por linha) ou importe os arquivos JSON/CSV baixados em “Baixar suas informações” no Instagram. Para comparação individual, selecione os arquivos de seguidores, como followers_1.json. Os dados ficam neste navegador.</p>
 <textarea class="field" id="listInput" placeholder="leorbr27&#10;usuario_exemplo&#10;outro_usuario" spellcheck="false"></textarea>
-<div class="actions"><button class="btn" id="saveBtn">Salvar lista de hoje</button><button class="btn secondary" id="clearInput">Limpar campo</button><button class="btn secondary" id="exportBtn">Exportar histórico CSV</button></div>
+<input id="fileInput" type="file" accept=".json,.csv,.txt,.html,.htm" multiple hidden><div class="actions"><button class="btn" id="saveBtn">Salvar lista de hoje</button><button class="btn secondary" id="importBtn">Importar arquivos do Instagram</button><button class="btn secondary" id="clearInput">Limpar campo</button><button class="btn secondary" id="exportBtn">Exportar CSV</button><button class="btn secondary" id="backupBtn">Baixar backup</button></div>
 <div class="message" id="message" role="status" aria-live="polite"></div>
 </div>
 </section>
@@ -48,17 +48,37 @@
 <div class="panel" style="overflow-x:auto"><table class="history"><thead><tr><th>Data</th><th>Seguidores</th><th>Novos</th><th>Unfollows</th></tr></thead><tbody id="history"><tr><td colspan="4" class="empty">Nenhuma lista registrada.</td></tr></tbody></table></div>
 </section>
 </main>
-<footer>© <span id="year"></span> Leonardo Ribeiro · Os dados deste protótipo ficam armazenados localmente neste navegador.</footer>
+<footer>© <span id="year"></span> Leonardo Ribeiro · Histórico local neste navegador. Exporte um backup para preservar seus dados.</footer>
 </div>
 <script>
 const KEY="insta-followers-history-v1";
 const $=id=>document.getElementById(id);
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return []}};
 function normalize(text){return [...new Set(text.split(/[\n,;\t ]+/).map(v=>v.trim()).filter(Boolean).map(v=>v.replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/\/$/,"").split(/[/?#]/)[0].toLowerCase()).filter(v=>/^[a-z0-9._]{1,30}$/.test(v)))].sort()}
+function usernamesFromJson(value,out=[]){
+ if(Array.isArray(value)){for(const item of value)usernamesFromJson(item,out);return out}
+ if(value&&typeof value==="object"){
+  if(Array.isArray(value.string_list_data)){for(const item of value.string_list_data){if(item?.value)out.push(String(item.value));else if(item?.href)out.push(String(item.href))}}
+  for(const [key,v] of Object.entries(value)){if(key==="username"&&typeof v==="string")out.push(v);else if(key!=="string_list_data")usernamesFromJson(v,out)}
+ }
+ return out
+}
+async function readInstagramFile(file){
+ const text=await file.text(),ext=file.name.toLowerCase().split(".").pop();
+ if(ext==="json"){try{const found=usernamesFromJson(JSON.parse(text));if(found.length)return normalize(found.join("\n"))}catch(e){throw new Error("JSON inválido em "+file.name)}}
+ if(ext==="html"||ext==="htm"){const doc=new DOMParser().parseFromString(text,"text/html"),links=[...doc.querySelectorAll('a[href*="instagram.com/"]')].map(a=>a.href);if(links.length)return normalize(links.join("\n"))}
+ return normalize(text)
+}
+function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+
 function render(){const data=read(),last=data.at(-1),prev=data.at(-2);$("total").textContent=last?last.users.length.toLocaleString("pt-BR"):"—";$("status").textContent=last?"Última lista: "+new Date(last.date).toLocaleDateString("pt-BR"):"Aguardando primeira lista";$("newCount").textContent=prev&&last?last.added.length.toLocaleString("pt-BR"):"—";$("lostCount").textContent=prev&&last?last.removed.length.toLocaleString("pt-BR"):"—";list("newList",last?.added||[],"Nenhuma comparação disponível.");list("lostList",last?.removed||[],"Nenhuma comparação disponível.");$("history").innerHTML=data.length?data.slice().reverse().map(x=>'<tr><td>'+new Date(x.date).toLocaleString("pt-BR")+'</td><td>'+x.users.length.toLocaleString("pt-BR")+'</td><td class="positive">'+(x.added?.length??"—")+'</td><td class="danger">'+(x.removed?.length??"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Nenhuma lista registrada.</td></tr>'}
 function list(id,items,empty){$(id).innerHTML=items.length?items.map(x=>'<li>@'+escapeHtml(x)+'</li>').join(""):'<li class="empty">'+empty+'</li>'}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $("saveBtn").addEventListener("click",()=>{const users=normalize($("listInput").value);if(!users.length){$("message").textContent="Cole ao menos um username válido antes de salvar.";return}const data=read(),previous=data.at(-1),current=new Set(users),before=new Set(previous?.users||[]);const added=previous?users.filter(x=>!before.has(x)):[],removed=previous?previous.users.filter(x=>!current.has(x)):[];data.push({date:new Date().toISOString(),users,added,removed});try{localStorage.setItem(KEY,JSON.stringify(data));$("message").textContent=previous?"Lista salva. Comparação concluída.":"Primeira lista salva. A próxima coleta permitirá identificar mudanças.";$("listInput").value="";render()}catch(e){$("message").textContent="Não foi possível salvar no armazenamento deste navegador."}});
+
+$("importBtn").addEventListener("click",()=>$("fileInput").click());
+$("fileInput").addEventListener("change",async e=>{const files=[...e.target.files||[]];if(!files.length)return;try{const batches=await Promise.all(files.map(readInstagramFile));const users=normalize(batches.flat().join("\n"));if(!users.length)throw new Error("Não encontrei usernames. Selecione os arquivos de seguidores, como followers_1.json.");$("listInput").value=users.join("\n");$("message").textContent=users.length.toLocaleString("pt-BR")+" usernames importados de "+files.length+" arquivo(s). Clique em “Salvar lista de hoje”."}catch(err){$("message").textContent=err.message||"Falha ao importar."}finally{$("fileInput").value=""}});
+$("backupBtn").addEventListener("click",()=>{const data=read();if(!data.length){$("message").textContent="Ainda não há histórico para salvar.";return}downloadFile("backup-instagram-leorbr27.json",JSON.stringify({account:"leorbr27",exported_at:new Date().toISOString(),history:data},null,2),"application/json");$("message").textContent="Backup completo baixado."});
 $("clearInput").addEventListener("click",()=>{$("listInput").value="";$("message").textContent=""});
 $("exportBtn").addEventListener("click",()=>{const data=read();if(!data.length){$("message").textContent="Ainda não há histórico para exportar.";return}const rows=[["data","total_seguidores","novos","unfollows"],...data.map(x=>[x.date,x.users.length,x.added.length,x.removed.length])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="historico-instagram-leorbr27.csv";a.click();URL.revokeObjectURL(url)});
 $("year").textContent=new Date().getFullYear();render();
