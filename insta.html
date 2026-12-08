@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Painel de acompanhamento de seguidores do Instagram de @leorbr27.">
+<title>Instagram — Leonardo Ribeiro</title>
+<style>
+:root{--bg:#e8e5dd;--fg:#171717;--muted:#77736b;--line:#d7d4cc;--accent:#ff5c35;--card:#fff;--green:#26764f;--red:#b94c3c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Arial,Helvetica,sans-serif}.wrap{max-width:1080px;margin:auto;padding:0 28px}header{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.logo{font-weight:800;letter-spacing:-.04em;text-decoration:none;color:inherit}.back{color:var(--muted);text-decoration:none}.hero{padding:64px 0 34px}.eyebrow{text-transform:uppercase;letter-spacing:.15em;color:var(--muted);font-size:12px;margin-bottom:16px}.hero h1{font-size:clamp(44px,8vw,82px);line-height:.92;letter-spacing:-.07em;margin:0}.hero h1 span{color:var(--accent)}.hero p{color:#5d5952;max-width:650px;font-size:17px;margin:22px 0 0}.profileline{display:flex;gap:10px;align-items:center;margin-top:22px;font-weight:700}.pill{font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:6px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}.notice{background:#fff8e9;border:1px solid #e8d7b5;padding:16px 18px;margin:20px 0 26px;color:#5c4b2d;font-size:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0 34px}.stat{background:var(--card);border:1px solid var(--line);padding:20px;border-radius:14px}.stat small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.1em}.stat strong{display:block;font-size:34px;letter-spacing:-.06em;margin-top:8px}.section{border-top:1px solid var(--line);padding:24px 0 38px}.section h2{font-size:13px;text-transform:uppercase;letter-spacing:.14em;margin:0 0 14px}.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}.hint{font-size:13px;color:var(--muted);margin:0 0 14px}.field{width:100%;min-height:170px;border:1px solid var(--line);background:#fbfaf7;padding:14px;font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;color:var(--fg)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}.btn{border:1px solid var(--fg);background:var(--fg);color:white;padding:11px 15px;font-weight:700;cursor:pointer;border-radius:3px}.btn.secondary{background:transparent;color:var(--fg)}.btn:disabled{opacity:.4;cursor:not-allowed}.message{min-height:22px;font-size:13px;color:var(--muted);margin-top:12px}.results{display:grid;grid-template-columns:1fr 1fr;gap:14px}.result{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}.result h3{font-size:13px;text-transform:uppercase;letter-spacing:.12em;margin:0 0 12px}.result ul{padding-left:18px;margin:0;max-height:220px;overflow:auto}.result li{padding:3px 0;font-size:14px}.empty{color:var(--muted);font-size:13px}.history{width:100%;border-collapse:collapse;font-size:13px}.history th,.history td{text-align:left;border-bottom:1px solid var(--line);padding:10px 8px}.history th{color:var(--muted);font-weight:600}.danger{color:var(--red)}.positive{color:var(--green)}footer{border-top:1px solid var(--line);padding:24px 0 42px;color:var(--muted);font-size:12px}
+@media(max-width:650px){.wrap{padding:0 18px}.hero{padding-top:48px}.stats{grid-template-columns:1fr}.stat{padding:15px}.results{grid-template-columns:1fr}.history{font-size:12px}.history th,.history td{padding:8px 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="logo" href="index.html">LR.</a><a class="back" href="index.html">← Voltar ao portfólio</a></header>
+<main>
+<section class="hero">
+<div class="eyebrow">Ferramenta · Instagram</div>
+<h1>Seguidores<span>.</span></h1>
+<p>Histórico e comparação de listas de seguidores para identificar novas contas e possíveis unfollows.</p>
+<div class="profileline"><span>@leorbr27</span><span class="pill">Perfil público</span><span class="pill" id="status">Aguardando primeira lista</span></div>
+</section>
+<div class="notice"><strong>Coleta automática ainda não conectada.</strong> Esta primeira versão compara listas que você importar nesta página. O Instagram pode limitar a leitura automatizada da lista pública; por isso, não exibimos dados inventados nem simulamos uma coleta diária.</div>
+<section class="stats" aria-label="Resumo">
+<div class="stat"><small>Seguidores na última lista</small><strong id="total">—</strong></div>
+<div class="stat"><small>Novos desde a lista anterior</small><strong id="newCount" class="positive">—</strong></div>
+<div class="stat"><small>Deixaram de seguir</small><strong id="lostCount" class="danger">—</strong></div>
+</section>
+<section class="section">
+<h2>Registrar uma lista</h2>
+<div class="panel">
+<p class="hint">Cole os usernames abaixo, um por linha. Também aceitamos links de perfil do Instagram. A comparação acontece neste navegador e o histórico fica salvo neste dispositivo.</p>
+<textarea class="field" id="listInput" placeholder="leorbr27&#10;usuario_exemplo&#10;outro_usuario" spellcheck="false"></textarea>
+<div class="actions"><button class="btn" id="saveBtn">Salvar lista de hoje</button><button class="btn secondary" id="clearInput">Limpar campo</button><button class="btn secondary" id="exportBtn">Exportar histórico CSV</button></div>
+<div class="message" id="message" role="status" aria-live="polite"></div>
+</div>
+</section>
+<section class="section">
+<h2>Resultado da comparação</h2>
+<div class="results">
+<div class="result"><h3 class="positive">Novos seguidores</h3><ul id="newList"><li class="empty">Aguardando duas listas para comparar.</li></ul></div>
+<div class="result"><h3 class="danger">Possíveis unfollows</h3><ul id="lostList"><li class="empty">Aguardando duas listas para comparar.</li></ul></div>
+</div>
+</section>
+<section class="section">
+<h2>Histórico de coletas</h2>
+<div class="panel" style="overflow-x:auto"><table class="history"><thead><tr><th>Data</th><th>Seguidores</th><th>Novos</th><th>Unfollows</th></tr></thead><tbody id="history"><tr><td colspan="4" class="empty">Nenhuma lista registrada.</td></tr></tbody></table></div>
+</section>
+</main>
+<footer>© <span id="year"></span> Leonardo Ribeiro · Os dados deste protótipo ficam armazenados localmente neste navegador.</footer>
+</div>
+<script>
+const KEY="insta-followers-history-v1";
+const $=id=>document.getElementById(id);
+const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return []}};
+function normalize(text){return [...new Set(text.split(/[\n,;\t ]+/).map(v=>v.trim()).filter(Boolean).map(v=>v.replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/\/$/,"").split(/[/?#]/)[0].toLowerCase()).filter(v=>/^[a-z0-9._]{1,30}$/.test(v)))].sort()}
+function render(){const data=read(),last=data.at(-1),prev=data.at(-2);$("total").textContent=last?last.users.length.toLocaleString("pt-BR"):"—";$("status").textContent=last?"Última lista: "+new Date(last.date).toLocaleDateString("pt-BR"):"Aguardando primeira lista";$("newCount").textContent=prev&&last?last.added.length.toLocaleString("pt-BR"):"—";$("lostCount").textContent=prev&&last?last.removed.length.toLocaleString("pt-BR"):"—";list("newList",last?.added||[],"Nenhuma comparação disponível.");list("lostList",last?.removed||[],"Nenhuma comparação disponível.");$("history").innerHTML=data.length?data.slice().reverse().map(x=>'<tr><td>'+new Date(x.date).toLocaleString("pt-BR")+'</td><td>'+x.users.length.toLocaleString("pt-BR")+'</td><td class="positive">'+(x.added?.length??"—")+'</td><td class="danger">'+(x.removed?.length??"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Nenhuma lista registrada.</td></tr>'}
+function list(id,items,empty){$(id).innerHTML=items.length?items.map(x=>'<li>@'+escapeHtml(x)+'</li>').join(""):'<li class="empty">'+empty+'</li>'}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$("saveBtn").addEventListener("click",()=>{const users=normalize($("listInput").value);if(!users.length){$("message").textContent="Cole ao menos um username válido antes de salvar.";return}const data=read(),previous=data.at(-1),current=new Set(users),before=new Set(previous?.users||[]);const added=previous?users.filter(x=>!before.has(x)):[],removed=previous?previous.users.filter(x=>!current.has(x)):[];data.push({date:new Date().toISOString(),users,added,removed});try{localStorage.setItem(KEY,JSON.stringify(data));$("message").textContent=previous?"Lista salva. Comparação concluída.":"Primeira lista salva. A próxima coleta permitirá identificar mudanças.";$("listInput").value="";render()}catch(e){$("message").textContent="Não foi possível salvar no armazenamento deste navegador."}});
+$("clearInput").addEventListener("click",()=>{$("listInput").value="";$("message").textContent=""});
+$("exportBtn").addEventListener("click",()=>{const data=read();if(!data.length){$("message").textContent="Ainda não há histórico para exportar.";return}const rows=[["data","total_seguidores","novos","unfollows"],...data.map(x=>[x.date,x.users.length,x.added.length,x.removed.length])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="historico-instagram-leorbr27.csv";a.click();URL.revokeObjectURL(url)});
+$("year").textContent=new Date().getFullYear();render();
+</script>
+</body>
+</html>
