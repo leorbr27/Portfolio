@@ -36,6 +36,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 55px;display:flex;justify
 <script type="module">
 import { neon } from "./neon-client.js";
 const user="leorbr27",excluded=["Portfolio","Dividir_conta"];
+function transformacaoCard(){return '<a class="project" href="https://minha-transformacao.vercel.app/" target="_blank" rel="noopener" aria-label="Abrir Minha Transformação"><div class="project-image-wrap"><div class="project-placeholder" style="background:linear-gradient(135deg,#18243a,#5367e8)">PROJETO 01 · 2026—2027</div></div><div class="number">01 · PROJETO PESSOAL</div><h3>Minha Transformação</h3><p>Painel pessoal para acompanhar hábitos, foco, metas, revisões semanais e evolução.</p></a>'}
 const descriptions={Trabalho:"Página de favoritos de trabalho, com links personalizáveis e organização por arrastar e soltar.",Supermercado:"Aplicação web para registrar e comparar preços de produtos em supermercados.",MegaSenaAnalyzer:"Ferramenta de análise estatística e geração de jogos para a Mega-Sena.",corretores:"Sistema de briefing e gestão de informações para produção de vídeos imobiliários.",Gastos:"Aplicação web para organização e acompanhamento de gastos.",Praticagem:"Projeto de monitoramento e consulta de informações relacionadas à praticagem.",Organizacao_formatura:"Plataforma colaborativa para organizar decisões e participantes de uma formatura."};
 const labels={Trabalho:"Favoritos de trabalho",Supermercado:"Comparador de preços",MegaSenaAnalyzer:"Análise da Mega-Sena",corretores:"Vídeo imobiliário",Gastos:"Finanças pessoais",Praticagem:"Monitoramento",Organizacao_formatura:"Organização de eventos",Dividir_conta:"Divisão de contas e despesas"};
 function instaCard(){return '<a class="project" href="insta.html" aria-label="Abrir monitoramento do Instagram"><div class="project-image-wrap"><div class="project-placeholder" style="background:linear-gradient(135deg,#ff5c35,#7b3fb4)">INSTAGRAM · @LEORBR27</div></div><div class="number">EXTRA</div><h3>Instagram</h3><p>Acompanhe novos seguidores, possíveis unfollows e o histórico da sua conta.</p></a>'}
@@ -60,11 +61,11 @@ async function load(){
   const r=await githubPromise;
   if(!r.ok)throw new Error("GitHub indisponível");
   const repos=(await r.json()).filter(x=>!excluded.includes(x.name)&&!x.fork&&!x.archived);
-  document.getElementById("count").textContent=repos.length+(repos.length===1?" projeto":" projetos");
+  document.getElementById("count").textContent=(repos.length+1)+(repos.length===0?" projeto":" projetos");
   el.innerHTML=repos.map((repo,i)=>{
    const title=labels[repo.name]||repo.name.replaceAll("_"," ");
    return '<a class="project" href="'+projectUrl(repo.name)+'" target="_blank" rel="noopener" aria-label="Abrir projeto '+esc(title)+'">'+imageHtml("","Imagem do projeto "+title)+'<div class="number">'+String(i+1).padStart(2,"0")+'</div><h3>'+esc(title)+'</h3><p>'+esc(descriptions[repo.name]||repo.description||"Projeto desenvolvido por Leonardo Ribeiro.")+'</p></a>'
-  }).join("")+instaCard();
+  }).join("")+transformacaoCard()+instaCard();
   try{localStorage.setItem(CACHE_KEY,document.querySelector(".wrap").innerHTML)}catch(cacheError){console.warn("Não foi possível atualizar o cache local.",cacheError)}
   // Load optional admin customizations after the initial project list is visible.
   try{
@@ -78,13 +79,13 @@ async function load(){
   const projectRows=portfolioRows.filter(x=>x.repo_name!=="__portfolio_texts__"&&x.repo_name!=="__about_photo__");
   const mapById=new Map(projectRows.filter(x=>x.repo_id!==null&&x.repo_id!==undefined).map(x=>[String(x.repo_id),x]));
   const mapByName=new Map(projectRows.map(x=>[x.repo_name,x]));
-  document.getElementById("count").textContent=repos.length+(repos.length===1?" projeto":" projetos");
+  document.getElementById("count").textContent=(repos.length+1)+(repos.length===0?" projeto":" projetos");
   const aboutPhotoRow=portfolioRows.find(x=>x.repo_name==="__about_photo__");
   renderProfile(settings?.profile_image_data||"",aboutPhotoRow?.image_data||"");
   el.innerHTML=repos.map((r,i)=>{
    const x=mapById.get(String(r.id))||mapByName.get(r.name)||{},title=x.title||labels[r.name]||r.name.replaceAll("_"," ");
    return '<a class="project" href="'+projectUrl(r.name)+'" target="_blank" rel="noopener" aria-label="Abrir projeto '+esc(title)+'">'+imageHtml(x.image_data,"Imagem do projeto "+title)+'<div class="number">'+String(i+1).padStart(2,"0")+'</div><h3>'+esc(title)+'</h3><p>'+esc(descriptions[r.name]||r.description||"Projeto desenvolvido por Leonardo Ribeiro.")+'</p></a>'
-  }).join("")+instaCard();
+  }).join("")+transformacaoCard()+instaCard();
   try{localStorage.setItem(CACHE_KEY,document.querySelector(".wrap").innerHTML)}catch(cacheError){console.warn("Não foi possível atualizar o cache local.",cacheError)}
  }catch(e){
   console.error(e);
