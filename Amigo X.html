@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>Amigo X | Sorteio</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--text:#f4f7fb;--muted:#9aabc2;--line:#293952;--accent:#8bdbbd;--accent2:#b9f1dc;--danger:#ff9b9b}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#233b53 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding:36px 18px}
+    main{width:min(100%,680px);margin:0 auto}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    h1{font-size:clamp(2.3rem,7vw,3.8rem);line-height:1.04;letter-spacing:-.055em;margin:10px 0}.intro{color:var(--muted);margin:0 0 28px;max-width:540px}
+    .panel{background:linear-gradient(145deg,rgba(24,38,61,.96),rgba(18,29,48,.96));border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,30px);box-shadow:0 24px 70px #0004}
+    .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.section-head h2{font-size:1.08rem;margin:0}.count{color:var(--muted);font-size:.85rem}
+    #participants{display:grid;gap:10px}.participant-row{display:flex;gap:10px;align-items:center}.number{color:var(--muted);font-size:.82rem;width:22px;text-align:right;flex:none}
+    input{width:100%;min-width:0;background:#0d1728;border:1px solid var(--line);border-radius:11px;padding:13px 14px;color:var(--text);font:inherit;outline:none;transition:border .15s}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8bdbbd20}input::placeholder{color:#71839c}
+    .remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;flex:none}.remove:hover{color:var(--danger);border-color:var(--danger)}
+    .add-row{display:flex;justify-content:flex-end;margin-top:12px}.add{background:#203b3b;border:1px solid #42695d;color:var(--accent2);border-radius:11px;width:46px;height:42px;font-size:1.5rem;line-height:1;cursor:pointer}.add:hover{background:#2b5048}
+    .hint{color:var(--muted);font-size:.85rem;margin:16px 0 0}.actions{display:flex;gap:10px;margin-top:22px}.primary,.secondary{border:0;border-radius:12px;padding:13px 18px;font:inherit;font-weight:750;cursor:pointer}.primary{background:var(--accent);color:#10251f;flex:1}.primary:hover{background:var(--accent2)}.primary:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#26364d;color:var(--text)}
+    .message{min-height:24px;color:var(--danger);font-size:.9rem;margin:12px 0 0}.results{margin-top:22px;display:none}.results.show{display:block}.results h2{font-size:1.15rem;margin:0 0 8px}.result-intro{color:var(--muted);font-size:.9rem;margin:0 0 14px}.pair{display:flex;align-items:center;gap:12px;padding:13px 15px;background:#0d1728;border:1px solid var(--line);border-radius:12px;margin-top:8px}.person{font-weight:700;flex:1;overflow-wrap:anywhere}.arrow{color:var(--accent);font-size:1.2rem}.recipient{color:var(--accent2);font-weight:700;flex:1;overflow-wrap:anywhere;text-align:right}.last-note{color:var(--muted);font-size:.8rem;margin-top:12px}
+    @media(max-width:480px){body{padding:26px 14px}.actions{flex-direction:column}.pair{gap:8px;padding:12px 10px}.person,.recipient{font-size:.9rem}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Sorteio em círculo</div>
+  <h1>Amigo X</h1>
+  <p class="intro">Adicione os participantes e deixe o sorteio montar uma corrente secreta, sem repetir ninguém.</p>
+  <section class="panel" aria-labelledby="participants-title">
+    <div class="section-head"><h2 id="participants-title">Quem vai participar?</h2><span class="count" id="count">3 participantes</span></div>
+    <div id="participants"></div>
+    <div class="add-row"><button class="add" id="add" type="button" aria-label="Adicionar participante" title="Adicionar participante">+</button></div>
+    <p class="hint">São necessários pelo menos 3 participantes. Cada nome deve ser único.</p>
+    <div class="actions">
+      <button class="primary" id="draw" type="button">Realizar sorteio</button>
+      <button class="secondary" id="reset" type="button">Limpar</button>
+    </div>
+    <p class="message" id="message" role="alert" aria-live="polite"></p>
+    <section class="results" id="results" aria-live="polite">
+      <h2>Resultado do sorteio</h2>
+      <p class="result-intro">Cada pessoa entrega para a próxima da lista. A última fecha o círculo com a primeira.</p>
+      <div id="pairs"></div>
+      <p class="last-note">O resultado é embaralhado novamente sempre que você realizar um novo sorteio.</p>
+    </section>
+  </section>
+</main>
+<script>
+(() => {
+  const list = document.getElementById('participants');
+  const count = document.getElementById('count');
+  const addButton = document.getElementById('add');
+  const drawButton = document.getElementById('draw');
+  const resetButton = document.getElementById('reset');
+  const message = document.getElementById('message');
+  const results = document.getElementById('results');
+  const pairs = document.getElementById('pairs');
+  let nextId = 4;
+
+  function addParticipant(value = '') {
+    const row = document.createElement('div');
+    row.className = 'participant-row';
+    const number = document.createElement('span');
+    number.className = 'number';
+    number.textContent = String(list.children.length + 1).padStart(2, '0');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 60;
+    input.placeholder = 'Nome do participante';
+    input.autocomplete = 'off';
+    input.value = value;
+    input.setAttribute('aria-label', 'Nome do participante ' + (list.children.length + 1));
+    input.addEventListener('input', invalidateResults);
+    row.append(number, input);
+    if (list.children.length >= 3) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Remover participante');
+      remove.addEventListener('click', () => { row.remove(); renumber(); invalidateResults(); });
+      row.append(remove);
+    }
+    list.append(row);
+    renumber();
+    input.focus();
+  }
+
+  function renumber() {
+    [...list.children].forEach((row, i) => {
+      row.querySelector('.number').textContent = String(i + 1).padStart(2, '0');
+      row.querySelector('input').setAttribute('aria-label', 'Nome do participante ' + (i + 1));
+      const remove = row.querySelector('.remove');
+      if (remove) remove.hidden = list.children.length <= 3;
+    });
+    count.textContent = list.children.length + (list.children.length === 1 ? ' participante' : ' participantes');
+    addButton.disabled = list.children.length >= 100;
+    addButton.title = addButton.disabled ? 'Limite de 100 participantes' : 'Adicionar participante';
+  }
+
+  function invalidateResults() {
+    results.classList.remove('show');
+    message.textContent = '';
+  }
+
+  function shuffle(items) {
+    const arr = [...items];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  addButton.addEventListener('click', () => {
+    if (list.children.length < 100) addParticipant();
+    invalidateResults();
+  });
+
+  drawButton.addEventListener('click', () => {
+    const names = [...list.querySelectorAll('input')].map(input => input.value.trim());
+    if (names.length < 3) {
+      message.textContent = 'Adicione pelo menos 3 participantes.';
+      return;
+    }
+    if (names.some(name => !name)) {
+      message.textContent = 'Preencha todos os nomes antes de sortear.';
+      return;
+    }
+    const normalized = names.map(name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR'));
+    if (new Set(normalized).size !== names.length) {
+      message.textContent = 'Há nomes repetidos. Cada participante precisa ter um nome diferente.';
+      return;
+    }
+
+    const order = shuffle(names);
+    pairs.replaceChildren();
+    order.forEach((giver, index) => {
+      const receiver = order[(index + 1) % order.length];
+      const row = document.createElement('div');
+      row.className = 'pair';
+      const from = document.createElement('span');
+      from.className = 'person';
+      from.textContent = giver;
+      const arrow = document.createElement('span');
+      arrow.className = 'arrow';
+      arrow.textContent = '→';
+      arrow.setAttribute('aria-hidden', 'true');
+      const to = document.createElement('span');
+      to.className = 'recipient';
+      to.textContent = receiver;
+      row.append(from, arrow, to);
+      pairs.append(row);
+    });
+    message.textContent = '';
+    results.classList.add('show');
+  });
+
+  resetButton.addEventListener('click', () => {
+    list.replaceChildren();
+    nextId = 1;
+    addParticipant();
+    addParticipant();
+    addParticipant();
+    invalidateResults();
+    message.textContent = '';
+  });
+
+  addParticipant(); addParticipant(); addParticipant();
+})();
+</script>
+</body>
+</html>
