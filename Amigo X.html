@@ -12,7 +12,7 @@
     h1{font-size:clamp(2.3rem,7vw,3.8rem);line-height:1.04;letter-spacing:-.055em;margin:10px 0}.intro{color:var(--muted);margin:0 0 28px;max-width:540px}
     .panel{background:linear-gradient(145deg,rgba(24,38,61,.96),rgba(18,29,48,.96));border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,30px);box-shadow:0 24px 70px #0004}
     .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.section-head h2{font-size:1.08rem;margin:0}.count{color:var(--muted);font-size:.85rem}
-    #participants{display:grid;gap:10px}.participant-row{display:flex;gap:10px;align-items:center}.number{color:var(--muted);font-size:.82rem;width:22px;text-align:right;flex:none}
+    #participants{display:grid;gap:10px}.participant-row{display:flex;gap:10px;align-items:center}.number{color:var(--muted);font-size:.82rem;width:22px;text-align:right;flex:none}.participant-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-width:0}.participant-fields input{min-width:0}
     input{width:100%;min-width:0;background:#0d1728;border:1px solid var(--line);border-radius:11px;padding:13px 14px;color:var(--text);font:inherit;outline:none;transition:border .15s}
     input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8bdbbd20}input::placeholder{color:#71839c}
     .remove{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;flex:none}.remove:hover{color:var(--danger);border-color:var(--danger)}
@@ -31,7 +31,7 @@
     <div class="section-head"><h2 id="participants-title">Quem vai participar?</h2><span class="count" id="count">3 participantes</span></div>
     <div id="participants"></div>
     <div class="add-row"><button class="add" id="add" type="button" aria-label="Adicionar participante" title="Adicionar participante">+</button></div>
-    <p class="hint">São necessários pelo menos 3 participantes. Cada nome deve ser único.</p>
+    <p class="hint">São necessários pelo menos 3 participantes. Informe nome e e-mail de cada pessoa. Nomes e e-mails devem ser únicos.</p>
     <div class="actions">
       <button class="primary" id="draw" type="button">Realizar sorteio</button>
       <button class="secondary" id="reset" type="button">Limpar</button>
@@ -63,15 +63,25 @@
     const number = document.createElement('span');
     number.className = 'number';
     number.textContent = String(list.children.length + 1).padStart(2, '0');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 60;
-    input.placeholder = 'Nome do participante';
-    input.autocomplete = 'off';
-    input.value = value;
-    input.setAttribute('aria-label', 'Nome do participante ' + (list.children.length + 1));
-    input.addEventListener('input', invalidateResults);
-    row.append(number, input);
+    const fields = document.createElement('div');
+    fields.className = 'participant-fields';
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.maxLength = 60;
+    nameInput.placeholder = 'Nome completo';
+    nameInput.autocomplete = 'name';
+    nameInput.value = value;
+    nameInput.setAttribute('aria-label', 'Nome do participante ' + (list.children.length + 1));
+    nameInput.addEventListener('input', invalidateResults);
+    const emailInput = document.createElement('input');
+    emailInput.type = 'email';
+    emailInput.maxLength = 254;
+    emailInput.placeholder = 'E-mail';
+    emailInput.autocomplete = 'email';
+    emailInput.setAttribute('aria-label', 'E-mail do participante ' + (list.children.length + 1));
+    emailInput.addEventListener('input', invalidateResults);
+    fields.append(nameInput, emailInput);
+    row.append(number, fields);
     if (list.children.length >= 3) {
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -89,7 +99,8 @@
   function renumber() {
     [...list.children].forEach((row, i) => {
       row.querySelector('.number').textContent = String(i + 1).padStart(2, '0');
-      row.querySelector('input').setAttribute('aria-label', 'Nome do participante ' + (i + 1));
+      row.querySelector('input[type="text"]').setAttribute('aria-label', 'Nome do participante ' + (i + 1));
+      row.querySelector('input[type="email"]').setAttribute('aria-label', 'E-mail do participante ' + (i + 1));
       const remove = row.querySelector('.remove');
       if (remove) remove.hidden = list.children.length <= 3;
     });
@@ -118,18 +129,33 @@
   });
 
   drawButton.addEventListener('click', () => {
-    const names = [...list.querySelectorAll('input')].map(input => input.value.trim());
+    const participants = [...list.children].map(row => ({
+      name: row.querySelector('input[type="text"]').value.trim(),
+      email: row.querySelector('input[type="email"]').value.trim()
+    }));
+    const names = participants.map(person => person.name);
+    const emails = participants.map(person => person.email);
     if (names.length < 3) {
       message.textContent = 'Adicione pelo menos 3 participantes.';
       return;
     }
-    if (names.some(name => !name)) {
-      message.textContent = 'Preencha todos os nomes antes de sortear.';
+    if (participants.some(person => !person.name || !person.email)) {
+      message.textContent = 'Preencha o nome e o e-mail de todos os participantes.';
+      return;
+    }
+    if (participants.some(person => !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(person.email))) {
+      message.textContent = 'Confira os e-mails: informe endereços válidos.';
       return;
     }
     const normalized = names.map(name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR'));
     if (new Set(normalized).size !== names.length) {
       message.textContent = 'Há nomes repetidos. Cada participante precisa ter um nome diferente.';
+      return;
+    }
+
+    const normalizedEmails = emails.map(email => email.toLocaleLowerCase('pt-BR'));
+    if (new Set(normalizedEmails).size !== emails.length) {
+      message.textContent = 'Há e-mails repetidos. Cada participante precisa ter um e-mail diferente.';
       return;
     }
 
