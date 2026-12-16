@@ -9,6 +9,12 @@ API Node.js/Express para o painel 100 Rejeições, com PostgreSQL no Neon e impl
 3. Em Project Settings → Environment Variables, crie `DATABASE_URL` com a connection string pooled do Neon. Marque Production (e Preview se necessário). Não coloque a URL no GitHub nem no HTML.
 4. Faça o deploy. A API ficará em `https://SEU-PROJETO.vercel.app`.
 
+## Configuração do projeto Vercel
+
+- Repositório conectado: `leorbr27/Portfolio`.
+- Root Directory: `100-rejeicoes`.
+- O front-end público fica em `https://leorbr27.github.io/Portfolio/100-rejeicoes/`.
+
 ## Variáveis de ambiente
 - `DATABASE_URL`: string de conexão pooled do Neon, configurada como variável de ambiente secreta na Vercel.
 - `FRONTEND_ORIGIN`: origem do front-end (padrão `https://leorbr27.github.io`).
