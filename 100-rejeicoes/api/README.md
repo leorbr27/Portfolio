@@ -4,8 +4,8 @@ API Node.js/Express para o painel 100 Rejeições, com PostgreSQL no Neon e impl
 
 ## Deploy na Vercel
 
-1. Importe `https://github.com/leorbr27/Portfolio` em https://vercel.com/new.
-2. Mantenha a raiz do repositório como Root Directory, pois o arquivo `vercel.json` está na raiz.
+1. Importe `https://github.com/leorbr27/Portfolio` em https://vercel.com/new e configure `100-rejeicoes` como Root Directory.
+2. O arquivo `vercel.json` e a pasta `api` estão dentro de `100-rejeicoes`.
 3. Em Project Settings → Environment Variables, crie `DATABASE_URL` com a connection string pooled do Neon. Marque Production (e Preview se necessário). Não coloque a URL no GitHub nem no HTML.
 4. Faça o deploy. A API ficará em `https://SEU-PROJETO.vercel.app`.
 
